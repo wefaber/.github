@@ -1,6 +1,7 @@
 <div align="center">
   <br />
-  <img width="1920" height="954" alt="Banner WeFaber" src="https://cdn.wefaber.net/orgs/wefaber/banner.png" />
+  <img width="7731" height="3841" alt="WeFaber_Banner" src="https://github.com/user-attachments/assets/b1e7365e-b02f-4cf2-baa5-6fa613cd3a65" />
+
 
   <br /><br />
 
