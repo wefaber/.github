@@ -166,7 +166,7 @@ describe('site check', () => {
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <link rel="manifest" href="/site.webmanifest" />
       <link rel="alternate" type="text/plain" href="/llms.txt" />
-    </head><body><div id="root"><main><h1>Page not found</h1><p>${ROOT_TEXT}</p></main></div></body></html>`
+    </head><body><div id="root"><main><h1>Page not found</h1><p>Go back home.</p></main></div></body></html>`
     write(root, 'dist/404.html', html)
     const report = runSiteCheck({ root, only: ['opengraph', 'favicon', 'seo', 'geo'] })
     expect(report.failures).toEqual([])
