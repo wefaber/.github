@@ -1,6 +1,6 @@
 <div align="center">
   <br />
-  <img width="7731" height="3841" alt="WeFaber_Banner" src="https://github.com/user-attachments/assets/b1e7365e-b02f-4cf2-baa5-6fa613cd3a65" />
+  <img width="1920" height="440" alt="Banner WeFaber" src="https://cdn.wefaber.net/orgs/wefaber/banner.png?v=20261218" />
 
 
   <br /><br />
@@ -108,7 +108,7 @@ Si querés sumarte a alguno de los equipos, abrí un issue en el repo correspond
 
 **Facundo Presa** — Fundador de WeFaber, estudiante en UTU, construyendo desde Uruguay con la meta de ser un referente del open source en la región.
 
-[![GitHub](https://img.shields.io/badge/@fakuuy-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/fakuuy)
+[![GitHub](https://img.shields.io/badge/@fakusys-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/fakusys)
 [![LinkedIn](https://img.shields.io/badge/in/fakusys-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/fakusys)
 
 ---
