@@ -1,0 +1,110 @@
+name: Site gate (reusable)
+
+# Publication gate for every public site. Call it from the repo's checks workflow:
+#
+#   jobs:
+#     site:
+#       uses: wefaber/.github/.github/workflows/site.yml@main
+#
+# Inputs are optional: dist, origin, install-command, build-command, bun-version,
+# runs-on, report-path and gate-ref. The job installs and builds the caller repo,
+# then runs scripts/site-check.ts from this repo against the build. It fails when
+# Open Graph assets, favicon, SEO, GEO/AEO, house rules or workflow wiring are
+# missing, and uploads the JSON report with the failures even when it fails.
+
+on:
+  workflow_call:
+    inputs:
+      dist:
+        description: Built site directory, relative to the repo root
+        type: string
+        required: false
+        default: dist
+      origin:
+        description: Expected canonical origin (empty reads SITE_URL from src/seo/site.ts)
+        type: string
+        required: false
+        default: ''
+      install-command:
+        description: Command that installs dependencies (empty skips install)
+        type: string
+        required: false
+        default: bun install --frozen-lockfile
+      build-command:
+        description: Command that builds the site from the repo root
+        type: string
+        required: false
+        default: bun run build
+      bun-version:
+        description: Bun version
+        type: string
+        required: false
+        default: '1.4.4'
+      runs-on:
+        description: Runner label (ubuntu-latest or a self-hosted org runner)
+        type: string
+        required: false
+        default: ubuntu-latest
+      report-path:
+        description: JSON report path, relative to the repo root
+        type: string
+        required: false
+        default: reports/site-check.json
+      gate-ref:
+        description: Ref of wefaber/.github to check out (default main)
+        type: string
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ inputs.bun-version }}
+
+      - name: Check out the site gate
+        uses: actions/checkout@v4
+        with:
+          repository: wefaber/.github
+          ref: ${{ inputs.gate-ref }}
+          path: .site-gate
+
+      - name: Install
+        if: inputs.install-command != ''
+        shell: bash
+        env:
+          SITE_INSTALL_COMMAND: ${{ inputs.install-command }}
+        run: bash -euo pipefail -c "$SITE_INSTALL_COMMAND"
+
+      - name: Site gate
+        shell: bash
+        env:
+          SITE_DIST: ${{ inputs.dist }}
+          SITE_ORIGIN: ${{ inputs.origin }}
+          SITE_BUILD_COMMAND: ${{ inputs.build-command }}
+          SITE_REPORT: ${{ inputs.report-path }}
+        run: |
+          bun .site-gate/scripts/site-check.ts \
+            --root "$GITHUB_WORKSPACE" \
+            --dist "$SITE_DIST" \
+            --origin "$SITE_ORIGIN" \
+            --report "$SITE_REPORT" \
+            --build-cmd "$SITE_BUILD_COMMAND"
+
+      - name: Upload site check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-check-report
+          path: ${{ inputs.report-path }}
+          if-no-files-found: ignore
+          retention-days: 14
