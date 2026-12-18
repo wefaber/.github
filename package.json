@@ -1,0 +1,17 @@
+{
+  "name": "wefaber-dotgithub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "bun test scripts/site-check",
+    "typecheck": "bun check --no-script",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "oxfmt": "^0.81.0",
+    "typescript": "~5.9.3"
+  }
+}
