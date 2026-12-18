@@ -158,6 +158,21 @@ describe('site check', () => {
     expect(report.summary.total).toBeGreaterThan(20)
   })
 
+  test('a 404 page without OG, canonical or JSON-LD does not fail the gate', () => {
+    const root = makeFixture()
+    const html = `<!doctype html><html lang="en"><head>
+      <title>Page not found — Example Site</title>
+      <link rel="icon" href="/favicon-48.png" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <link rel="manifest" href="/site.webmanifest" />
+      <link rel="alternate" type="text/plain" href="/llms.txt" />
+    </head><body><div id="root"><main><h1>Page not found</h1><p>${ROOT_TEXT}</p></main></div></body></html>`
+    write(root, 'dist/404.html', html)
+    const report = runSiteCheck({ root, only: ['opengraph', 'favicon', 'seo', 'geo'] })
+    expect(report.failures).toEqual([])
+    expect(report.ok).toBe(true)
+  })
+
   test('missing OG image fails and is listed in the JSON failures', () => {
     const root = makeFixture()
     unlinkSync(join(root, 'dist/og.png'))

@@ -2,6 +2,7 @@ import {
   canonicalHref,
   findNode,
   graphNodes,
+  isErrorPage,
   linksByRel,
   metaValue,
   type ParsedPage,
@@ -188,7 +189,8 @@ function sitemapIssues(ctx: SiteContext, xml: string): string[] {
     if (!ctx.distFiles.has(file)) issues.push(`sitemap URL has no page in dist: ${loc}`)
   }
   const indexable = ctx.pages.filter(
-    (page) => !(metaValue(page, 'robots') ?? '').toLowerCase().includes('noindex'),
+    (page) =>
+      !isErrorPage(page) && !(metaValue(page, 'robots') ?? '').toLowerCase().includes('noindex'),
   )
   const expectedRoutes = indexable.filter((page) => page.route.endsWith('/'))
   if (ctx.origin) {
@@ -271,6 +273,7 @@ function checkRobots(ctx: SiteContext): void {
 export function checkSeo(ctx: SiteContext): void {
   const { reporter } = ctx
   for (const page of ctx.pages) {
+    const errorPage = isErrorPage(page)
     result(
       reporter,
       'seo/title',
@@ -278,22 +281,6 @@ export function checkSeo(ctx: SiteContext): void {
       titleIssues(page),
       'Title is present and within length limits',
       `15-65 char <title>`,
-    )
-    result(
-      reporter,
-      'seo/description',
-      page.route,
-      descriptionIssues(page),
-      'Meta description is present and within length limits',
-      `50-165 char meta description`,
-    )
-    result(
-      reporter,
-      'seo/canonical',
-      page.route,
-      canonicalIssues(ctx, page),
-      'Canonical URL matches the page route',
-      'one absolute https canonical link matching the route',
     )
     result(
       reporter,
@@ -310,6 +297,24 @@ export function checkSeo(ctx: SiteContext): void {
       headingIssues(page),
       'Page has exactly one non-empty <h1>',
       'exactly one non-empty <h1>',
+    )
+    // 404 pages are not indexable: they need a title, lang and h1, not canonical/OG/JSON-LD.
+    if (errorPage) continue
+    result(
+      reporter,
+      'seo/description',
+      page.route,
+      descriptionIssues(page),
+      'Meta description is present and within length limits',
+      `50-165 char meta description`,
+    )
+    result(
+      reporter,
+      'seo/canonical',
+      page.route,
+      canonicalIssues(ctx, page),
+      'Canonical URL matches the page route',
+      'one absolute https canonical link matching the route',
     )
     result(
       reporter,
@@ -336,11 +341,12 @@ export function checkSeo(ctx: SiteContext): void {
       'schema.org JSON-LD graph with WebSite and Person',
     )
   }
+  const indexablePages = ctx.pages.filter((page) => !isErrorPage(page))
   checkDuplicates(
     ctx,
     'seo/unique-titles',
     'title',
-    ctx.pages
+    indexablePages
       .filter((page) => page.title)
       .map((page) => ({ value: page.title ?? '', route: page.route })),
   )
@@ -348,7 +354,7 @@ export function checkSeo(ctx: SiteContext): void {
     ctx,
     'seo/unique-descriptions',
     'description',
-    ctx.pages
+    indexablePages
       .filter((page) => metaValue(page, 'description'))
       .map((page) => ({ value: metaValue(page, 'description') ?? '', route: page.route })),
   )

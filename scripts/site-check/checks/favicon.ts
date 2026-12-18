@@ -69,7 +69,7 @@ function iconIssues(ctx: SiteContext, ref: IconLink): string[] {
   if (bytes.length === 0) return [`${prefix}: file is empty`]
   const image = sniffImage(bytes)
   if (!image) return [`${prefix}: not a recognised image`]
-  if (!['png', 'ico', 'svg'].includes(image.format))
+  if (!['png', 'ico', 'svg', 'webp'].includes(image.format))
     issues.push(`${prefix}: unsupported format ${image.format}`)
 
   const declared = parseSizes(ref.sizes)

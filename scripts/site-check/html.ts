@@ -140,6 +140,10 @@ export function parsePage(html: string, route: string, file: string): ParsedPage
   }
 }
 
+export function isErrorPage(page: ParsedPage): boolean {
+  return /(^|\/)404\.html$/.test(page.file)
+}
+
 export function metaValues(page: ParsedPage, key: string): string[] {
   return page.metas[key.toLowerCase()] ?? []
 }

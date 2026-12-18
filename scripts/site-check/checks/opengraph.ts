@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { distPath, resolveHref, type SiteContext } from '../context'
-import { metaValue, type ParsedPage } from '../html'
+import { isErrorPage, metaValue, type ParsedPage } from '../html'
 import { sniffImage } from '../images'
 
 const REQUIRED_TAGS = [
@@ -162,6 +162,7 @@ function checkArticle(ctx: SiteContext, page: ParsedPage): void {
 
 export function checkOpengraph(ctx: SiteContext): void {
   for (const page of ctx.pages) {
+    if (isErrorPage(page)) continue
     checkTags(ctx, page)
     checkImage(ctx, page)
     checkTwitter(ctx, page)
