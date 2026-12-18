@@ -22,7 +22,7 @@
 
 ## 01 · Quiénes somos
 
-WeFaber es una organización uruguaya de software e IA aplicada fundada por **Facundo Presa** con un propósito concreto: construir las herramientas que los estudiantes y profesionales IT de LATAM merecen pero todavía no tienen.
+WeFaber es una organización uruguaya de software e IA aplicada fundada por [**Facundo Presa**](https://facupresa.com) con un propósito concreto: construir las herramientas que los estudiantes y profesionales IT de LATAM merecen pero todavía no tienen.
 
 El nombre no es decorativo. Viene del inglés *we fabricate*: fabricamos cosas reales, no demos ni pitches. Lo que sale de este taller está terminado, andando y en manos de alguien.
 
@@ -101,15 +101,6 @@ Los estándares generales de WeFaber aplican a todos los proyectos:
 - **Velocidad:** Iteramos rápido. Un PR pequeño y bien hecho vale más que uno grande y perfecto.
 
 Si querés sumarte a alguno de los equipos, abrí un issue en el repo correspondiente o escribinos a [hola@wefaber.net](mailto:hola@wefaber.net).
-
----
-
-## 06 · Fundador
-
-**Facundo Presa** — Fundador de WeFaber, estudiante en UTU, construyendo desde Uruguay con la meta de ser un referente del open source en la región.
-
-[![GitHub](https://img.shields.io/badge/@fakusys-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/fakusys)
-[![LinkedIn](https://img.shields.io/badge/in/fakusys-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/fakusys)
 
 ---
 
