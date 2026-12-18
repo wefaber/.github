@@ -1,5 +1,5 @@
 import { readDistText, resolveHref, type SiteContext } from '../context'
-import { findNode, graphNodes, linksByRel, type ParsedPage } from '../html'
+import { findNode, graphNodes, isErrorPage, linksByRel, type ParsedPage } from '../html'
 import { isPathAllowed, parseRobots } from '../robots'
 import { isRecord, type Reporter } from '../types'
 
@@ -52,23 +52,27 @@ function llmsLinkIssues(ctx: SiteContext, page: ParsedPage): string[] {
 
 function checkPage(ctx: SiteContext, page: ParsedPage): void {
   const { reporter } = ctx
-  const content = staticContentIssues(page)
-  reporter.expect(
-    'geo',
-    content.length === 0,
-    {
-      id: 'geo/static-content',
-      target: page.route,
-      message: `Readable without JavaScript (${page.rootText.length} chars)`,
-    },
-    {
-      id: 'geo/static-content',
-      target: page.route,
-      message: content.join('; '),
-      expected: 'prerendered #root content with an <h1> and at least 150 chars of readable text',
-      found: content.join('; ') || 'none',
-    },
-  )
+  // 404 pages are not indexable: they still need a title, lang, h1 and the llms link,
+  // but not the minimum static text of a content page.
+  if (!isErrorPage(page)) {
+    const content = staticContentIssues(page)
+    reporter.expect(
+      'geo',
+      content.length === 0,
+      {
+        id: 'geo/static-content',
+        target: page.route,
+        message: `Readable without JavaScript (${page.rootText.length} chars)`,
+      },
+      {
+        id: 'geo/static-content',
+        target: page.route,
+        message: content.join('; '),
+        expected: 'prerendered #root content with an <h1> and at least 150 chars of readable text',
+        found: content.join('; ') || 'none',
+      },
+    )
+  }
   const link = llmsLinkIssues(ctx, page)
   reporter.expect(
     'geo',
