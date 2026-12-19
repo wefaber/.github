@@ -24,7 +24,6 @@ name: Checks
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -34,7 +33,8 @@ jobs:
     uses: wefaber/.github/.github/workflows/ci.yml@main
 ```
 
-Optional inputs: `bun-version` (`1.4.4`), `runs-on` (`ubuntu-latest`), `check-command` (`bun run check`). A public
+No `branches:` filter under `push`: checks run on every pushed branch (main, dev, feature branches) and every pull
+request. Optional inputs: `bun-version` (`1.4.4`), `runs-on` (`ubuntu-latest`), `check-command` (`bun run check`). A public
 site adds the site gate job in the same file:
 
 ```yaml
