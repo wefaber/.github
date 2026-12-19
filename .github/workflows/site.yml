@@ -65,14 +65,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out the site
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ inputs.bun-version }}
 
       - name: Check out the site gate
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: wefaber/.github
           ref: ${{ inputs.gate-ref }}
@@ -102,7 +102,7 @@ jobs:
 
       - name: Upload site check report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site-check-report
           path: ${{ inputs.report-path }}
