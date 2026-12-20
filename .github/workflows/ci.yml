@@ -20,7 +20,7 @@ on:
         description: Bun version
         type: string
         required: false
-        default: '1.4.4'
+        default: '1.5.0'
       runs-on:
         description: Runner label (ubuntu-latest or a self-hosted org runner)
         type: string
@@ -44,7 +44,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ inputs.bun-version || '1.4.4' }}
+          bun-version: ${{ inputs.bun-version || '1.5.0' }}
 
       - run: bun install --frozen-lockfile
 
