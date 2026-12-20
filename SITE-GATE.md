@@ -41,7 +41,7 @@ Any repo in any org can call it because this repo is public. The job runs on Git
 | `origin`          | `""`                            | Expected canonical origin; empty reads `SITE_URL` from `src/seo/site.ts`, then falls back to the home canonical |
 | `install-command` | `bun install --frozen-lockfile` | Command run before the build; empty skips install                                                               |
 | `build-command`   | `bun run build`                 | Command that builds the site; its failure still writes a JSON report                                            |
-| `bun-version`     | `1.4.4`                         | Bun version                                                                                                     |
+| `bun-version`     | `1.5.0`                         | Bun version                                                                                                     |
 | `runs-on`         | `ubuntu-latest`                 | Runner label                                                                                                    |
 | `report-path`     | `reports/site-check.json`       | Where the JSON report is written and uploaded from                                                              |
 | `gate-ref`        | `main`                          | Ref of `wefaber/.github` to check out (pin or test a gate version)                                              |
