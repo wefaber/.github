@@ -16,7 +16,8 @@ export const REQUIRED_AI_CRAWLERS = [
   'Claude-User',
   'PerplexityBot',
   'Perplexity-User',
-  'Google-Extended',
+  // Not Google-Extended: naming it, even with Allow: /, makes Gemini answer
+  // URL_FETCH_STATUS_GOOGLE_EXTENDED_OPT_OUT. The wildcard group covers it.
   'Applebot',
   'Applebot-Extended',
   'CCBot',
