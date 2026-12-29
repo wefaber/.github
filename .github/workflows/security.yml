@@ -79,7 +79,7 @@ jobs:
               for r in results:
                   sev = (r.get("extra", {}).get("severity") or "INFO").upper()
                   loc = r.get("start", {}).get("line")
-                  print(f"  [{sev}] {r.get('check_id')}  {r.get('path')}:{loc}")
+                  print(f"  [{sev}] {r.get('check_id', '').split('security-rules.rules.')[-1]}  {r.get('path')}:{loc}")
           if worst >= gate:
               print(f"::error::Opengrep found findings at or above {os.environ.get('FAIL_SEVERITY')}")
               sys.exit(1)
