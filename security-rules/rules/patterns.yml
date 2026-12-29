@@ -1,0 +1,53 @@
+# Patterns that are wrong (or worth a look) wherever they appear.
+# Every rule has a case it must catch and one it must not in ../__fixtures__/patterns.tsx.
+rules:
+  - id: house-dynamic-code
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: eval or new Function on a value that is not a literal runs whatever the value holds.
+    patterns:
+      - pattern-either:
+          - pattern: eval($CODE)
+          - pattern: new Function(..., $CODE)
+      - pattern-not: eval("...")
+      - pattern-not: new Function(..., "...")
+
+  - id: house-tls-verification-off
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: TLS certificate verification is off.
+    pattern-either:
+      - pattern: |
+          {..., rejectUnauthorized: false, ...}
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = $VALUE
+
+  - id: house-cors-reflected-with-credentials
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: CORS accepts any origin and sends credentials. List the allowed origins.
+    pattern: |
+      cors({..., origin: true, ..., credentials: true, ...})
+
+  - id: house-html-not-literal
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: HTML built from a value. Sanitize it, or render it as text.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              <$EL dangerouslySetInnerHTML={{__html: $HTML}} />
+          - pattern: $NODE.innerHTML = $HTML
+          - pattern: $NODE.insertAdjacentHTML($WHERE, $HTML)
+      - pattern-not: $NODE.innerHTML = "..."
+
+  - id: house-weak-random-secret
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Math.random is predictable. Use crypto.getRandomValues or crypto.randomUUID.
+    patterns:
+      - pattern-either:
+          - pattern: const $NAME = <... Math.random() ...>
+          - pattern: let $NAME = <... Math.random() ...>
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(token|secret|passw|nonce|otp|api_?key).*

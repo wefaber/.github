@@ -1,0 +1,22 @@
+name: Opengrep
+description: Install the pinned Opengrep and point OPENGREP and HOUSE_RULES at it and our rules.
+# The one place to bump the version: security.yml here, its copy in faku-org/.github and rules.yml use it.
+runs:
+  using: composite
+  steps:
+    - name: Install Opengrep
+      shell: bash
+      env:
+        OPENGREP_VERSION: v2.2.0
+      run: |
+        case "$(uname -m)" in
+          x86_64) asset=opengrep_linux_x86 sha=c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74 ;;
+          aarch64) asset=opengrep_linux_aarch64 sha=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca ;;
+          *) echo "::error::Opengrep: unsupported arch $(uname -m)"; exit 1 ;;
+        esac
+        curl -sSfL --retry 3 -o "$RUNNER_TEMP/opengrep" \
+          "https://github.com/opengrep/opengrep/releases/download/$OPENGREP_VERSION/$asset"
+        echo "$sha  $RUNNER_TEMP/opengrep" | sha256sum --check --strict
+        chmod +x "$RUNNER_TEMP/opengrep"
+        echo "OPENGREP=$RUNNER_TEMP/opengrep" >> "$GITHUB_ENV"
+        echo "HOUSE_RULES=$(cd "$GITHUB_ACTION_PATH/../../../security-rules/rules" && pwd)" >> "$GITHUB_ENV"

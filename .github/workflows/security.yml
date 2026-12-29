@@ -29,24 +29,13 @@ jobs:
     # Publico -> GitHub-hosted: un PR de fork correria codigo en la VPS.
     # Privado -> runner self-hosted de la org, igual que siempre.
     runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Install Opengrep
-        env:
-          OPENGREP_VERSION: v2.2.0
-        run: |
-          case "$(uname -m)" in
-            x86_64) asset=opengrep_linux_x86 sha=c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74 ;;
-            aarch64) asset=opengrep_linux_aarch64 sha=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca ;;
-            *) echo "::error::Opengrep: unsupported arch $(uname -m)"; exit 1 ;;
-          esac
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/opengrep" \
-            "https://github.com/opengrep/opengrep/releases/download/$OPENGREP_VERSION/$asset"
-          echo "$sha  $RUNNER_TEMP/opengrep" | sha256sum --check --strict
-          chmod +x "$RUNNER_TEMP/opengrep"
+      - uses: wefaber/.github/.github/actions/opengrep@main
 
       - name: Scan
         env:
@@ -59,7 +48,7 @@ jobs:
           read -r -a configs <<< "$CONFIGS" || true
           args=()
           for c in "${configs[@]}"; do args+=("--config" "$c"); done
-          "$RUNNER_TEMP/opengrep" scan "${args[@]}" \
+          "$OPENGREP" scan --config "$HOUSE_RULES" "${args[@]}" \
             --exclude node_modules --exclude dist --exclude build \
             --exclude .git --exclude '*.min.js' \
             --enable-interfile --timeout 60 \
