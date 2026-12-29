@@ -9,7 +9,7 @@ so any repo in any org can call them.
 | Workflow                         | What it does                                                                                   | Who calls it                                    |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `.github/workflows/ci.yml`       | Checks gate: `bun install --frozen-lockfile` + `bun run check` (typecheck, lint, format, test) | every repo, from `.github/workflows/checks.yml` |
-| `.github/workflows/security.yml` | Semgrep SAST + secret scan                                                                     | repos that opt into the security scan           |
+| `.github/workflows/security.yml` | Opengrep SAST + secret scan                                                                    | repos that opt into the security scan           |
 | `.github/workflows/site.yml`     | Publication gate for public sites (OG, favicon, SEO, GEO/AEO, house rules, workflow wiring)    | every public site, as an extra job              |
 
 `ci.yml` also runs on this repo's own `pull_request` and `push` to `main`, so the house gate tests itself.
@@ -42,7 +42,7 @@ site:
   uses: wefaber/.github/.github/workflows/site.yml@main
 ```
 
-A service that wants the Semgrep scan adds:
+A service that wants the Opengrep scan adds:
 
 ```yaml
 security:

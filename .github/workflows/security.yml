@@ -1,6 +1,6 @@
 name: Security (reusable)
 
-# Reusable SAST + secret scan (Semgrep OSS, free). Call it from a repo with:
+# Reusable SAST + secret scan (Opengrep, pinned). Call it from a repo with:
 #
 #   jobs:
 #     security:
@@ -10,12 +10,12 @@ on:
   workflow_call:
     inputs:
       fail_severity:
-        description: "Minimum Semgrep severity that FAILS the job (ERROR|WARNING|INFO)"
+        description: "Minimum finding severity that FAILS the job (ERROR|WARNING|INFO)"
         type: string
         default: ERROR
         required: false
       configs:
-        description: "Space-separated Semgrep rule configs"
+        description: "Space-separated rule configs (paths or Semgrep registry entries)"
         type: string
         default: "auto p/secrets"
         required: false
@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 jobs:
-  semgrep:
-    name: Semgrep SAST + secret scan
+  sast:
+    name: Opengrep SAST + secret scan
     # Publico -> GitHub-hosted: un PR de fork correria codigo en la VPS.
     # Privado -> runner self-hosted de la org, igual que siempre.
     runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
@@ -34,11 +34,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install Semgrep
+      - name: Install Opengrep
+        env:
+          OPENGREP_VERSION: v2.2.0
         run: |
-          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet --upgrade pip semgrep
-          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+          case "$(uname -m)" in
+            x86_64) asset=opengrep_linux_x86 sha=c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74 ;;
+            aarch64) asset=opengrep_linux_aarch64 sha=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca ;;
+            *) echo "::error::Opengrep: unsupported arch $(uname -m)"; exit 1 ;;
+          esac
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/$OPENGREP_VERSION/$asset"
+          echo "$sha  $RUNNER_TEMP/opengrep" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/opengrep"
 
       - name: Scan
         env:
@@ -51,10 +59,11 @@ jobs:
           read -r -a configs <<< "$CONFIGS" || true
           args=()
           for c in "${configs[@]}"; do args+=("--config" "$c"); done
-          semgrep scan "${args[@]}" \
+          "$RUNNER_TEMP/opengrep" scan "${args[@]}" \
             --exclude node_modules --exclude dist --exclude build \
             --exclude .git --exclude '*.min.js' \
-            --json --output semgrep.json || true
+            --enable-interfile --timeout 60 \
+            --json --output sast.json
 
       - name: Summarize and gate
         env:
@@ -63,10 +72,10 @@ jobs:
           python3 - <<'PY'
           import json, os, sys
           try:
-              data = json.load(open("semgrep.json"))
+              data = json.load(open("sast.json"))
           except Exception as exc:
-              print(f"no semgrep.json ({exc}); skipping gate")
-              sys.exit(0)
+              print(f"::error::no readable scan report: {exc}")
+              sys.exit(1)
           rank = {"ERROR": 3, "WARNING": 2, "INFO": 1}
           gate = rank.get(os.environ.get("FAIL_SEVERITY", "ERROR").upper(), 3)
           results = data.get("results", [])
@@ -76,14 +85,14 @@ jobs:
               sev = (r.get("extra", {}).get("severity") or "INFO").upper()
               counts[sev] = counts.get(sev, 0) + 1
               worst = max(worst, rank.get(sev, 1))
-          print(f"Semgrep: {len(results)} finding(s)  {counts}")
+          print(f"Opengrep: {len(results)} finding(s)  {counts}")
           if len(results) <= 200:
               for r in results:
                   sev = (r.get("extra", {}).get("severity") or "INFO").upper()
                   loc = r.get("start", {}).get("line")
                   print(f"  [{sev}] {r.get('check_id')}  {r.get('path')}:{loc}")
           if worst >= gate:
-              print(f"::error::Semgrep found findings at or above {os.environ.get('FAIL_SEVERITY')}")
+              print(f"::error::Opengrep found findings at or above {os.environ.get('FAIL_SEVERITY')}")
               sys.exit(1)
           PY
 
@@ -91,6 +100,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: semgrep-report
-          path: semgrep.json
+          name: sast-report
+          path: sast.json
           if-no-files-found: ignore
