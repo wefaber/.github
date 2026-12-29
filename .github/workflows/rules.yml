@@ -1,0 +1,27 @@
+name: Security rules
+
+# Every rule in security-rules/ has a case it must catch and one it must not.
+on:
+  pull_request:
+    paths: ['security-rules/**', '.github/actions/opengrep/**', '.github/workflows/rules.yml']
+  push:
+    paths: ['security-rules/**', '.github/actions/opengrep/**', '.github/workflows/rules.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/opengrep
+      - name: Rule tests
+        run: |
+          "$OPENGREP" test --enable-interfile --config security-rules/rules security-rules/__fixtures__
+      - name: Taint is followed across files
+        run: |
+          "$OPENGREP" scan --config "$HOUSE_RULES" --enable-interfile --error \
+            security-rules/__cross_file__ && { echo "::error::cross-file injection not found"; exit 1; }
+          test $? -eq 1

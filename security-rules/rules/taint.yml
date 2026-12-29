@@ -1,0 +1,119 @@
+# Request data reaching a dangerous call, followed across files (`--enable-interfile`).
+# Every rule has a case it must catch and one it must not in ../__fixtures__/taint.ts.
+rules:
+  - id: house-request-to-shell
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Request data reaches a shell. Pass an argument array to Bun.spawn, never a command string.
+    mode: taint
+    options: &options
+      interfile: true
+    pattern-sources: &sources
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+      - pattern: $REQ.body
+      - pattern: $URL.searchParams.get(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.json()
+              - pattern: $REQ.text()
+              - pattern: $REQ.formData()
+              - pattern: $REQ.headers.get(...)
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(req|request|c\.req|ctx\.request)$
+      # Elysia handlers destructure the request: ({ body, query, params }) => ...
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  ({..., $INPUT, ...}) => {...}
+              - pattern-inside: |
+                  $APP.$METHOD($PATH, ({..., $INPUT, ...}: $TYPE) => {...}, ...)
+          - pattern: $INPUT
+          - metavariable-regex:
+              metavariable: $INPUT
+              regex: ^(body|query|params)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+              - pattern: Bun.spawn(["sh", "-c", $CMD], ...)
+              - pattern: Bun.spawn(["bash", "-c", $CMD], ...)
+          - focus-metavariable: $CMD
+
+  - id: house-request-to-raw-sql
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Request data is part of the SQL text. Pass it as a bound parameter.
+    mode: taint
+    options: *options
+    pattern-sources: *sources
+    pattern-sanitizers:
+      # `IN (${ids.map(() => '?').join(',')})` only writes placeholders.
+      - pattern: $LIST.map(() => "?")
+      # A length is a number, even of a list that holds request data.
+      - pattern: $LIST.length
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.unsafe($SQL, ...)
+              - pattern: $DB.exec($SQL)
+              - pattern: $DB.prepare($SQL)
+              - pattern: $DB.query($SQL)
+          # Without this, /re/.exec(userInput) reads as SQL.
+          - metavariable-regex:
+              metavariable: $DB
+              regex: (?i)^(.*\.)?\w*(db|database|sqlite|sql|conn|connection|client|pool|tx)$
+          - focus-metavariable: $SQL
+      - patterns:
+          - pattern: sql.raw($SQL)
+          - focus-metavariable: $SQL
+
+  - id: house-request-to-file-path
+    languages: [typescript, javascript]
+    # WARNING: an id checked against the database first is safe, and the engine cannot see that.
+    severity: WARNING
+    message: Request data picks a file path. Reduce it with basename() or look it up in an allow list.
+    mode: taint
+    options: *options
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: basename(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Bun.file($PATH, ...)
+              - pattern: Bun.write($PATH, ...)
+              - pattern: readFile($PATH, ...)
+              - pattern: readFileSync($PATH, ...)
+              - pattern: writeFile($PATH, ...)
+              - pattern: writeFileSync($PATH, ...)
+              - pattern: unlink($PATH)
+          - focus-metavariable: $PATH
+
+  - id: house-request-to-fetch
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Request data picks the URL the server fetches (SSRF). Check the host against an allow list.
+    mode: taint
+    options: *options
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern: fetch($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: house-request-to-redirect
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Request data picks the redirect target. Allow only paths of this site.
+    mode: taint
+    options: *options
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Response.redirect($URL, ...)
+              - pattern: redirect($URL, ...)
+          - focus-metavariable: $URL

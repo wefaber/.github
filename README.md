@@ -10,6 +10,7 @@ so any repo in any org can call them.
 | -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `.github/workflows/ci.yml`       | Checks gate: `bun install --frozen-lockfile` + `bun run check` (typecheck, lint, format, test) | every repo, from `.github/workflows/checks.yml` |
 | `.github/workflows/security.yml` | Opengrep SAST + secret scan                                                                    | repos that opt into the security scan           |
+| `security-rules/`                | House Opengrep rules, run by `security.yml` and tested by `rules.yml`                          | every caller of `security.yml`                  |
 | `.github/workflows/site.yml`     | Publication gate for public sites (OG, favicon, SEO, GEO/AEO, house rules, workflow wiring)    | every public site, as an extra job              |
 
 `ci.yml` also runs on this repo's own `pull_request` and `push` to `main`, so the house gate tests itself.
